@@ -20,14 +20,32 @@
             Grid.Row="0"
             Columns="6"
             Rows="1">
-            <TextBlock FontSize="16" Text="Temperature:" />
-            <TextBlock FontSize="24" Text="{Binding Temperature}" />
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="16"
+                Text="Temperature:" />
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="24"
+                Text="{Binding Temperature}" />
 
-            <TextBlock FontSize="16" Text="Humidity:" />
-            <TextBlock FontSize="24" Text="{Binding Humidity}" />
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="16"
+                Text="Humidity:" />
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="24"
+                Text="{Binding Humidity}" />
 
-            <TextBlock FontSize="16" Text="Pressure:" />
-            <TextBlock FontSize="24" Text="{Binding Pressure}" />
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="16"
+                Text="Pressure:" />
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="24"
+                Text="{Binding Pressure}" />
         </UniformGrid>
         <lvc:CartesianChart
             Grid.Row="1"
@@ -37,7 +55,7 @@
                 <lvc:Axis
                     DisableAnimations="True"
                     MaxValue="30"
-                    MinValue="1" />
+                    MinValue="0" />
             </lvc:CartesianChart.AxisX>
             <lvc:CartesianChart.AxisY>
                 <lvc:Axis

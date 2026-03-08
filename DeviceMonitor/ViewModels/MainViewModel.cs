@@ -5,12 +5,16 @@ using LiveCharts;
 using LiveCharts.Wpf;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Diagnostics;
+using System.Windows;
 
 namespace DeviceMonitor.ViewModels
 {
     public class MainViewModel : BaseViewModel
     {
         private readonly TcpService _tcpService = new TcpService();
+        private CancellationTokenSource _cts;
+        private bool _isConnected;
         private bool _isRunning = true;
         private float _temperature;
         private float _humidity;
@@ -40,8 +44,8 @@ namespace DeviceMonitor.ViewModels
 
         public MainViewModel()
         {
-            StartCommand = new RelayCommand(async () => await _tcpService.SendCommandAsync("START"));
-            StopCommand = new RelayCommand(async () => await _tcpService.SendCommandAsync("STOP"));
+            StartCommand = new RelayCommand(async () => await StartAsync());
+            StopCommand = new RelayCommand(async () => await StopAsync());
 
             Temperatures = new ChartValues<double>();
 
@@ -57,20 +61,50 @@ namespace DeviceMonitor.ViewModels
 
         public async Task StartAsync()
         {
-            await _tcpService.ConnectAsync("172.21.84.131", 8080);
-
-            while (_isRunning)
+            try
             {
-                SensorData data = await _tcpService.ReceiveDataAsync();
-
-                App.Current.Dispatcher.Invoke(() =>
+                if (!_isConnected)
                 {
-                    Temperature = data.Temperature;
-                    Humidity = data.Humidity;
-                    Pressure = data.Pressure;
+                    await _tcpService.ConnectAsync("172.21.84.131", 8080);
+                    _isConnected = true;
+                }
 
-                    AddDataPoint(data);
-                });
+                await _tcpService.SendCommandAsync("START");
+
+                _cts = new CancellationTokenSource();
+
+                await ReceiveAsync(_cts.Token);
+
+            }
+            catch (Exception ex)
+            {
+
+                MessageBox.Show("Connection Failed.");
+            }
+        }
+
+        private async Task ReceiveAsync(CancellationToken token)
+        {
+            try
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    SensorData data = await _tcpService.ReceiveDataAsync();
+
+                    App.Current.Dispatcher.Invoke(() =>
+                    {
+                        Temperature = data.Temperature;
+                        Humidity = data.Humidity;
+                        Pressure = data.Pressure;
+
+                        AddDataPoint(data);
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Connection Lost.");
+                _isConnected = false;
             }
         }
 
@@ -78,8 +112,22 @@ namespace DeviceMonitor.ViewModels
         {
             Temperatures.Add(data.Temperature);
 
-            if (Temperatures.Count > 30)
+            if (Temperatures.Count > 31)
                 Temperatures.RemoveAt(0);
+        }
+
+        public async Task StopAsync()
+        {
+            try
+            {
+                _cts.Cancel();
+                await _tcpService.SendCommandAsync("STOP");
+            }
+            catch (Exception)
+            {
+
+                MessageBox.Show("Stop Command Error.");
+            }
         }
     }
 }
